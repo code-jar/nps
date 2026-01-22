@@ -143,6 +143,9 @@ func (s *ClientController) Edit() {
 				c.Rate = rate.NewRate(int64(2 << 23))
 				c.Rate.Start()
 			}
+			if c.PublicAutoRegClient {
+				c.PublicAutoRegClient = false // 修改后标识非字段注册客户端
+			}
 			file.GetDb().JsonDb.StoreClientsToJsonFile()
 		}
 		s.AjaxOk("save success")

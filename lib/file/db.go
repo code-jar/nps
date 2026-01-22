@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 
 	"ehang.io/nps/lib/common"
 	"ehang.io/nps/lib/crypt"
 	"ehang.io/nps/lib/rate"
+	"github.com/astaxie/beego/logs"
 )
 
 type DbUtils struct {
@@ -22,7 +24,7 @@ var (
 	once sync.Once
 )
 
-//init csv from file
+// init csv from file
 func GetDb() *DbUtils {
 	once.Do(func() {
 		jsonDb := NewJsonDb(common.GetRunPath())
@@ -75,20 +77,60 @@ func (s *DbUtils) GetClientList(start, length int, search, sort, order string, c
 
 func (s *DbUtils) GetIdByVerifyKey(vKey string, addr string) (id int, err error) {
 	var exist bool
+	var client *Client
 	s.JsonDb.Clients.Range(func(key, value interface{}) bool {
 		v := value.(*Client)
 		if common.Getverifyval(v.VerifyKey) == vKey && v.Status {
 			v.Addr = common.GetIpByAddr(addr)
 			id = v.Id
 			exist = true
+			client = v
 			return false
 		}
 		return true
 	})
-	if exist {
-		return
+
+	logs.Info("exist:", strconv.FormatBool(exist))
+
+	if !exist {
+		return 0, errors.New("not found")
 	}
-	return 0, errors.New("not found")
+
+	// 非公共客户端不自动注册
+	if !s.IsPubClient(client.Id) {
+		return id, nil
+	}
+
+	return s.GetOrCreateAutoRegClientByIp(vKey, addr)
+}
+
+// GetOrCreateAutoRegClientByIp finds an existing PublicAutoRegClient by IP or creates a new one.
+func (s *DbUtils) GetOrCreateAutoRegClientByIp(vKey string, addr string) (id int, err error) {
+
+	ip := common.GetIpByAddr(addr)
+	s.JsonDb.Clients.Range(func(key, value interface{}) bool {
+		v := value.(*Client)
+		if v.Status && v.PublicAutoRegClient && v.Addr == ip {
+			id = v.Id
+			return false
+		}
+		return true
+	})
+
+	if id != 0 {
+		return id, nil
+	}
+
+	// Create a new client for this IP and Port
+	c := NewClient(crypt.GetRandomString(16), false, false)
+	c.Addr = ip
+	c.PublicAutoRegClient = true
+	c.Remark = "AutoReg " + addr
+
+	if err = s.NewClient(c); err != nil {
+		return 0, err
+	}
+	return c.Id, nil
 }
 
 func (s *DbUtils) NewTask(t *Tunnel) (err error) {
@@ -121,7 +163,7 @@ func (s *DbUtils) DelTask(id int) error {
 	return nil
 }
 
-//md5 password
+// md5 password
 func (s *DbUtils) GetTaskByMd5Password(p string) (t *Tunnel) {
 	s.JsonDb.Tasks.Range(func(key, value interface{}) bool {
 		if crypt.Md5(value.(*Tunnel).Password) == p {
@@ -315,7 +357,7 @@ func (s *DbUtils) GetHostById(id int) (h *Host, err error) {
 	return
 }
 
-//get key by host from x
+// get key by host from x
 func (s *DbUtils) GetInfoByHost(host string, r *http.Request) (h *Host, err error) {
 	var hosts []*Host
 	//Handling Ported Access

@@ -229,10 +229,11 @@ func (s *Bridge) typeDeal(typeVal string, c *conn.Conn, id int, vs string) {
 	isPub := file.GetDb().IsPubClient(id)
 	switch typeVal {
 	case common.WORK_MAIN:
-		if isPub {
-			c.Close()
-			return
-		}
+		// 2026-01-17 允许公共客户端连接信号通道
+		// if isPub {
+		// 	c.Close()
+		// 	return
+		// }
 		tcpConn, ok := c.Conn.(*net.TCPConn)
 		if ok {
 			// add tcp keep alive option for signal connection

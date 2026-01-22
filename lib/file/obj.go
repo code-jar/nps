@@ -32,25 +32,26 @@ type Config struct {
 }
 
 type Client struct {
-	Cnf             *Config
-	Id              int        //id
-	VerifyKey       string     //verify key
-	Addr            string     //the ip of client
-	Remark          string     //remark
-	Status          bool       //is allow connect
-	IsConnect       bool       //is the client connect
-	RateLimit       int        //rate /kb
-	Flow            *Flow      //flow setting
-	Rate            *rate.Rate //rate limit
-	NoStore         bool       //no store to file
-	NoDisplay       bool       //no display on web
-	MaxConn         int        //the max connection num of client allow
-	NowConn         int32      //the connection num of now
-	WebUserName     string     //the username of web login
-	WebPassword     string     //the password of web login
-	ConfigConnAllow bool       //is allow connected by config file
-	MaxTunnelNum    int
-	Version         string
+	Cnf                 *Config
+	Id                  int        //id
+	VerifyKey           string     //verify key
+	Addr                string     //the ip of client
+	Remark              string     //remark
+	Status              bool       //is allow connect
+	IsConnect           bool       //is the client connect
+	RateLimit           int        //rate /kb
+	Flow                *Flow      //flow setting
+	Rate                *rate.Rate //rate limit
+	NoStore             bool       //no store to file
+	NoDisplay           bool       //no display on web
+	MaxConn             int        //the max connection num of client allow
+	NowConn             int32      //the connection num of now
+	WebUserName         string     //the username of web login
+	WebPassword         string     //the password of web login
+	ConfigConnAllow     bool       //is allow connected by config file
+	MaxTunnelNum        int
+	Version             string
+	PublicAutoRegClient bool //is a client created by public_auto_register_vkey
 	sync.RWMutex
 }
 
